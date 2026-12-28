@@ -13,7 +13,8 @@ import time
 import uuid
 from app.config import Settings
 from app.schema import Invoice, PurchaseOrder, Receipt, ReviewRequest, Finding
-from app.extraction import norm
+from app.extraction import norm, matching_quote_words
+from app.ocr import Word
 from app.matching import validate, reconcile
 from app.anomaly import score
 from app.reference import ORDERS, RECEIPTS
@@ -185,6 +186,13 @@ class Store:
                    (state,message[:250],stamp(),job["id"]))
             self.event(c,job["id"],state,"worker",{"reason":message[:250]})
 
+    def payload(self, docid):
+        with self.transaction() as c:
+            row = self.q(c, "SELECT payload FROM documents WHERE id=?", (docid,)).fetchone()
+            if row is None:
+                raise NotFound(docid)
+            return bytes(row["payload"])
+
     def get(self,docid):
         with self.transaction() as c:
             row=self.q(c,"SELECT * FROM documents WHERE id=?",(docid,)).fetchone()
@@ -197,6 +205,15 @@ class Store:
             for field in ("invoice","evidence","pages","findings","anomaly","extraction"):
                 v=data.pop(field+"_json")
                 data[field]=json.loads(v) if v is not None else None
+            # Older persisted evidence used page-wide keyword matches. Recompute
+            # the display geometry from the original stored word tokens, without
+            # mutating historical findings, confidence values, or review decisions.
+            pages = {p["number"]: p for p in (data["pages"] or [])}
+            for evidence in (data["evidence"] or {}).values():
+                page = pages.get(evidence.get("page"))
+                words = [Word(**w) for w in page.get("words", [])] if page else []
+                evidence["boxes"] = [w.box for w in matching_quote_words(
+                    words, evidence.get("quote", ""))]
             data["audit"]=[{**dict(r),"details":json.loads(r["details_json"])} for r in self.q(c,"SELECT * FROM audit_events WHERE document_id=? ORDER BY created_at,id",(docid,)).fetchall()]
             for a in data["audit"]:
                 a.pop("details_json")

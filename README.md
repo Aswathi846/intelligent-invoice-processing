@@ -11,7 +11,7 @@ This is an advanced **local demonstration**, not a production financial service.
 - Deterministic header/line-item extraction; optional schema-validated, evidence-grounded LLM candidate extraction.
 - Exact-decimal totals validation, purchase order / goods receipt / invoice three-way matching, duplicate detection (file hash and business identity), and Isolation Forest anomaly screening.
 - Durable database-backed asynchronous queue with retry limits, leases, idempotent uploads, transactional review and audit events.
-- FastAPI REST API, interactive browser review dashboard, JSON correction, approval controls, approved-only CSV, metrics and Swagger UI.
+- FastAPI REST API, dedicated invoice inbox and review studio with original document previews, approximate source overlays, editable line-item rows, three-way comparison, human approval, approved-only CSV, metrics and Swagger UI.
 - SQLite quick start, a PostgreSQL Docker Compose configuration, reproducible synthetic benchmark, automated tests, and GitHub Actions workflow.
 
 ## Architecture
@@ -60,7 +60,7 @@ python -m pip install -r requirements.txt
 python -m app.dev
 ```
 
-Open <http://127.0.0.1:8000>. Click **Load synthetic samples**, wait for processing, inspect the extracted fields and findings, reject the duplicate, review the valid records, and export approved invoices. API docs: <http://127.0.0.1:8000/docs>. Stop with Ctrl+C.
+Open <http://127.0.0.1:8000>. Click **Load demo invoices**, wait for processing, and open any invoice from the inbox. The review studio pairs the original page with findings, extracted fields and purchase records. Click an evidence link to highlight approximate supporting tokens. Reject the duplicate before approving the matching original, then export approved invoices. API docs: <http://127.0.0.1:8000/docs>. Stop with Ctrl+C.
 
 The default local database is stored under `var/`. Use a fresh `DATA_DIR` to repeat the sample workflow independently.
 
@@ -89,6 +89,7 @@ When API_TOKEN is configured, supply `Authorization: Bearer YOUR_TOKEN` on API r
 | POST /api/documents | Queue PDF/image |
 | GET /api/documents | List records and decisions |
 | GET /api/documents/{id} | Evidence, findings, audit and invoice |
+| GET /api/documents/{id}/preview?page=1 | Authenticated rasterised PNG of one original page |
 | POST /api/documents/{id}/review | Save corrections, approve or reject with version and note |
 | GET /api/reference | Purchase order and receipt data |
 | POST /api/reference/orders | Add purchase order |
@@ -105,7 +106,7 @@ python -m scripts.evaluate --gate --output docs/benchmark-results.json
 python -m scripts.smoke_http
 ```
 
-The bundled local evaluation produced **64/64 exact header fields, 8/8 exact line-item sets and 8/8 expected routes** on eight designed synthetic fixtures; 17 automated tests passed. The eight expected header fields include an intentionally absent PO number. These results verify a controlled regression set; they are **not** an estimate of generalisation or accuracy on real-world invoices. The model was trained on synthetic history. Runtime depends on hardware and OCR. A separate live HTTP smoke test passed the upload/sample queue, all eight processed records, duplicate rejection, valid approval, reference records, static asset serving and approved CSV export. The JavaScript passed a syntax check; interactive browser rendering could not be exercised because the local browser executable was unavailable.
+The bundled local evaluation produced **64/64 exact header fields, 8/8 exact line-item sets and 8/8 expected routes** on eight designed synthetic fixtures; 17 automated tests passed in the original build; the review-studio update adds two preview API tests (19 passing in local regression testing). The eight expected header fields include an intentionally absent PO number. These results verify a controlled regression set; they are **not** an estimate of generalisation or accuracy on real-world invoices. The model was trained on synthetic history. Runtime depends on hardware and OCR. A separate live HTTP smoke test passed the upload/sample queue, all eight processed records, duplicate rejection, valid approval, reference records, static asset serving and approved CSV export. The original JavaScript passed a syntax check; the original interactive browser rendering was not exercised. The redesigned review studio adds a separate bounded PNG preview endpoint and direct line-item editing. Local API regression and HTTP smoke tests passed; interactive browser testing of the new interface remains pending because the Chromium executable was unavailable.
 
 See [benchmark evidence](docs/benchmark-results.json) and [the study guide](docs/STUDY_GUIDE.md). GitHub Actions will run the tests and gate when committed to GitHub; no hosted CI run is claimed yet.
 
@@ -130,5 +131,7 @@ See [benchmark evidence](docs/benchmark-results.json) and [the study guide](docs
 ## Engineering choices and limits
 
 SQLite is the tested local database; PostgreSQL is supported by a separate configuration. The database queue replaces a separate Celery/Redis broker, simplifying a portfolio deployment while still demonstrating leases and retries. The dashboard is dependency-light vanilla JavaScript rather than React. Tesseract and native PDF text replace fine-tuned LayoutLMv3; the current extraction is designed for labelled English templates, not arbitrary invoices. The optional LLM path is off by default and has no live provider evaluation. The model score is not a calibrated probability or proof of fraud. The project does not implement an ERP connector, real payment routing, production SSO, model registry or deployed AWS stack.
+
+Preview highlights indicate approximate source text-token matches, not independently verified field geometry; rotated PDF pages are displayed without overlays. The interface's quantity comparison shows this invoice only; authoritative checks also account for earlier approved invoices.
 
 Read [Deployment](docs/DEPLOYMENT.md) and [Security](docs/SECURITY.md) before sharing. Use fictional invoices and keep secrets and database files outside Git.

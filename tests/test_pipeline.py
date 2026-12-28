@@ -9,8 +9,8 @@ from app.config import Settings
 from app.main import create_app
 from app.store import Store, Conflict
 from app.schema import Invoice, ReviewRequest
-from app.ocr import extract_pages,DocumentError,Page
-from app.extraction import baseline,grounded_candidate
+from app.ocr import extract_pages,DocumentError,Page,Word
+from app.extraction import baseline,grounded_candidate,matching_quote_words
 from app.matching import validate,reconcile
 from app.reference import ORDERS, RECEIPTS
 from app.anomaly import score
@@ -130,6 +130,70 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(r.status_code,202);run_one(client.app.state.store)
             self.assertEqual(client.get("/api/documents/"+r.json()["id"],headers=h).json()["state"],"ready")
             self.assertEqual(client.get("/").status_code,200)
+    def test_evidence_highlights_one_exact_line_not_repeated_keywords(self):
+        self.assertTrue(self.ingest(7)["invoice"])
+        pages=extract_pages((ROOT/"samples/08-outlier.pdf").read_bytes())
+        _, evidence=baseline(pages)
+        invoice_number=evidence["invoice_number"]
+        expected=matching_quote_words(pages[0].words,"Invoice number: INV-2003")
+        self.assertEqual([w.text for w in expected],["Invoice","number:","INV-2003"])
+        self.assertEqual(invoice_number["boxes"],[w.box for w in expected])
+        self.assertEqual(len(evidence["invoice_date"]["boxes"]),3)
+        self.assertEqual(len(evidence["po_number"]["boxes"]),3)
+
+    def test_evidence_rejects_ambiguous_or_cross_line_quotes(self):
+        a=Word("Invoice",(0.1,0.1,0.2,0.12),None)
+        b=Word("number:",(0.22,0.1,0.3,0.12),None)
+        c=Word("INV-1",(0.32,0.1,0.4,0.12),None)
+        self.assertEqual(matching_quote_words([a,b,c,a,b,c],"Invoice number: INV-1"),[])
+        off_line=Word("INV-1",(0.32,0.2,0.4,0.22),None)
+        self.assertEqual(matching_quote_words([a,b,off_line],"Invoice number: INV-1"),[])
+
+    def test_legacy_evidence_geometry_recomputed_without_database_changes(self):
+        doc=self.ingest(7)
+        legacy=dict(doc["evidence"])
+        legacy["invoice_number"]["boxes"]=[[0,0,1,1]]
+        persisted=json.dumps(legacy)
+        with self.store.transaction(write=True) as c:
+            self.store.q(c,"UPDATE documents SET evidence_json=? WHERE id=?",(persisted,doc["id"]))
+        fresh=self.store.get(doc["id"])
+        self.assertEqual(len(fresh["evidence"]["invoice_number"]["boxes"]),3)
+        self.assertEqual(fresh["state"],doc["state"])
+        self.assertEqual(fresh["version"],doc["version"])
+        with self.store.transaction() as c:
+            row=self.store.q(c,"SELECT evidence_json FROM documents WHERE id=?",(doc["id"],)).fetchone()
+            self.assertEqual(row["evidence_json"],persisted)
+
+    def test_preview_native_pdf_and_image(self):
+        from io import BytesIO
+        from PIL import Image
+        a=self.ingest(0)
+        b=self.ingest(1)
+        with TestClient(create_app(self.settings)) as client:
+            for document in (a,b):
+                url="/api/documents/"+document["id"]+"/preview"
+                result=client.get(url)
+                self.assertEqual(result.status_code,200)
+                self.assertEqual(result.headers["content-type"],"image/png")
+                self.assertEqual(result.headers["cache-control"],"no-store")
+                self.assertEqual(result.headers["x-page-count"],"1")
+                with Image.open(BytesIO(result.content)) as image:
+                    self.assertEqual(image.format,"PNG")
+                    self.assertLessEqual(max(image.size),1600)
+                self.assertEqual(client.get(url+"?page=2").status_code,422)
+            self.assertEqual(client.get("/api/documents/nonexistent/preview").status_code,404)
+
+    def test_preview_respects_auth_and_rejects_corrupt_pdf(self):
+        self.settings.api_token="preview-secret"
+        good=self.ingest(0)
+        bad=self.store.upload("broken.pdf",b"%PDF-corrupt")
+        headers={"Authorization":"Bearer preview-secret"}
+        with TestClient(create_app(self.settings)) as client:
+            url="/api/documents/"+good["id"]+"/preview"
+            self.assertEqual(client.get(url).status_code,401)
+            self.assertEqual(client.get(url,headers=headers).status_code,200)
+            self.assertEqual(client.get("/api/documents/"+bad["id"]+"/preview",headers=headers).status_code,422)
+
     def test_export_only_approved(self):
         a=self.ingest(0);self.ingest(1)
         self.store.review(a["id"],ReviewRequest(decision="approve",reviewer="Analyst",note="Verified",version=a["version"]))

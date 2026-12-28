@@ -1,50 +1,72 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Invoice intelligence and reconciliation workspace">
-  <title>LedgerLens | Invoice Intelligence</title>
-  <link rel="stylesheet" href="/static/style.css">
-  <script src="/static/app.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="LedgerLens invoice verification and reconciliation workspace">
+  <title>LedgerLens — Invoice review studio</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <script src="/static/app.js?v=2" defer></script>
 </head>
 <body>
-<aside class="sidebar">
-  <div class="brand"><span class="brand-mark">LL</span><div>LedgerLens <small>Invoice intelligence</small></div></div>
-  <nav aria-label="Workspace">
-    <button class="nav active" data-view="queue"><span aria-hidden="true">▤</span> Invoice workspace</button>
-    <button class="nav" data-view="reference"><span aria-hidden="true">▦</span> Purchase orders</button>
-    <button class="nav" data-view="metrics"><span aria-hidden="true">◲</span> Pipeline metrics</button>
-  </nav>
-  <div class="side-bottom"><div class="status-dot"></div><span id="connection">Checking API…</span><button id="token-button" class="subtle">API access</button></div>
-</aside>
-<main>
-  <header class="topbar"><div><span class="eyebrow">ACCOUNTS PAYABLE</span><h1 id="page-title">Invoice workspace</h1></div><div class="actions"><button id="samples" class="secondary">Load synthetic samples</button><label class="primary upload-label" for="upload">+ Upload invoice</label><input id="upload" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple hidden></div></header>
-  <div id="notice" role="status" aria-live="polite" hidden></div>
-  <section id="queue-view">
-    <div class="cards" aria-label="Invoice summary">
-      <article><span>Documents received</span><strong id="total-count">—</strong><small>All submitted invoices</small></article>
-      <article><span>Ready for approval</span><strong id="ready-count">—</strong><small>Passed current checks</small></article>
-      <article class="attention"><span>Needs review</span><strong id="review-count">—</strong><small>Exceptions and model flags</small></article>
-      <article><span>Approved</span><strong id="approved-count">—</strong><small>Human-approved records</small></article>
-    </div>
-    <div class="workspace">
-      <section class="panel queue-panel">
-        <div class="panel-header"><h2>Invoice queue</h2><button class="subtle" id="refresh">↻ Refresh</button></div>
-        <div class="filters"><label class="sr-only" for="query">Search invoices</label><input id="query" placeholder="Search supplier or invoice no."><label class="sr-only" for="filter">Filter by status</label><select id="filter"><option value="">All statuses</option><option value="queued">Queued</option><option value="processing">Processing</option><option value="ready">Ready</option><option value="review">Needs review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="failed">Failed</option></select></div>
-        <div class="table-wrap"><table><thead><tr><th>Invoice / Supplier</th><th>Amount</th><th>Status</th></tr></thead><tbody id="invoice-rows"></tbody></table></div>
-        <div id="queue-empty" class="empty">No invoices yet. Upload a PDF or image, or load the synthetic sample set.</div>
-        <div class="panel-footer"><span id="rows-count">0 records</span><button id="export" class="subtle">Export approved CSV ↓</button></div>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="LedgerLens homepage"><span class="mark">L<span>.</span></span><span>LedgerLens<small>INVOICE REVIEW STUDIO</small></span></a>
+    <nav aria-label="Main navigation">
+      <button class="nav active" data-view="queue">Invoice inbox</button>
+      <button class="nav" data-view="reference">Purchase orders</button>
+      <button class="nav" data-view="metrics">Analytics</button>
+    </nav>
+    <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection">Connecting…</span><button id="token-button" class="quiet">API access</button></div>
+  </header>
+  <main>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section id="queue-view">
+      <div class="page-heading">
+        <div><p class="kicker">ACCOUNTS PAYABLE</p><h1>Invoice inbox<span>.</span></h1><p>Check invoices against the original documents before approving them.</p></div>
+        <div class="action-row"><button id="samples" class="button secondary">Load demo invoices</button><label class="button primary upload-label" for="upload"><span aria-hidden="true">＋</span> Upload invoice</label><input id="upload" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple class="sr-only"></div>
+      </div>
+      <section class="overview" aria-label="Invoice status overview">
+        <button class="stat active" data-filter=""><span>All received</span><strong id="total-count">—</strong><small>View all invoices</small></button>
+        <button class="stat flagged" data-filter="review"><span>Needs attention</span><strong id="review-count">—</strong><small>Resolve exceptions</small></button>
+        <button class="stat" data-filter="ready"><span>Ready for approval</span><strong id="ready-count">—</strong><small>Check and approve</small></button>
+        <button class="stat" data-filter="approved"><span>Approved</span><strong id="approved-count">—</strong><small>Ready for export</small></button>
       </section>
-      <section class="panel detail-panel">
-        <div class="panel-header"><h2>Document review</h2><span id="detail-status" class="pill neutral">Select an invoice</span></div>
-        <div id="detail" class="detail-body"><div class="empty detail-empty">Select an invoice to inspect extracted fields, reconciliation checks and the audit trail.</div></div>
+      <section class="inbox panel">
+        <div class="panel-header"><div><h2>Review queue</h2><p id="rows-count">0 records</p></div><button id="export" class="button secondary">↓ Export approved CSV</button></div>
+        <div class="toolbar">
+          <label class="sr-only" for="query">Search invoices</label><input id="query" type="search" placeholder="Search supplier, invoice or filename…">
+          <label class="sr-only" for="filter">Filter by status</label><select id="filter"><option value="">All statuses</option><option value="review">Needs attention</option><option value="ready">Ready for approval</option><option value="queued">Queued</option><option value="processing">Processing</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="failed">Failed</option></select>
+          <button id="refresh" class="button secondary">↻ Refresh</button>
+        </div>
+        <div class="table-scroll"><table class="queue-table"><thead><tr><th>Invoice / supplier</th><th>Amount</th><th>Status</th><th>Checks</th><th><span class="sr-only">Open invoice</span></th></tr></thead><tbody id="invoice-rows"></tbody></table></div>
+        <div id="queue-empty" class="empty"><span class="empty-mark">▤</span><h3>No invoices yet</h3><p>Upload a PDF or image, or use the eight fictional demo invoices to explore the review flow.</p><button id="empty-samples" class="button primary">Load demo invoices</button></div>
       </section>
-    </div>
-  </section>
-  <section id="reference-view" hidden><div class="panel standalone"><div class="panel-header"><h2>Purchase orders &amp; goods receipts</h2><span class="muted">Fictional reference records</span></div><div id="reference-content" class="reference-grid"></div></div></section>
-  <section id="metrics-view" hidden><div class="cards"><article><span>Processed documents</span><strong id="processed-count">—</strong><small>Completed extraction</small></article><article><span>Median processing</span><strong id="p50">—</strong><small>End-to-end extraction and checks</small></article><article><span>95th percentile</span><strong id="p95">—</strong><small>Observed batch latency</small></article></div><div class="panel standalone"><div class="panel-header"><h2>Pipeline states</h2></div><div id="metric-bars" class="bars"></div><p class="hint">Operational metrics from this workspace; no claims of production-scale performance.</p></div></section>
-  <footer>Portfolio demonstration · Synthetic data only · No payment execution</footer>
-</main>
-<dialog id="token-dialog"><form method="dialog"><h2>API access</h2><p>Enter the token configured on your server. It stays in this tab's memory.</p><label for="token">Bearer token</label><input id="token" type="password" autocomplete="off"><div class="actions"><button value="cancel" class="secondary">Cancel</button><button id="save-token" value="default" class="primary">Connect</button></div></form></dialog>
+      <aside class="guide"><strong>How review works</strong><span><b>1</b> Upload an invoice</span><span><b>2</b> Read the extracted data and checks</span><span><b>3</b> Approve, correct or reject</span></aside>
+    </section>
+    <section id="review-view" hidden>
+      <div class="review-heading"><div><button id="back" class="quiet back">← Back to invoice inbox</button><div class="review-title"><h1 id="review-name">Invoice review</h1><span id="detail-status" class="pill neutral">Loading</span></div><p id="review-subtitle"></p></div><div class="review-total"><small>Invoice total</small><strong id="review-total">—</strong></div></div>
+      <ol id="timeline" class="timeline" aria-label="Invoice processing stages"></ol>
+      <div id="review-layout" class="review-layout">
+        <section class="panel document-panel">
+          <div class="panel-header compact"><div><h2>Original document</h2><p id="preview-label">Source invoice</p></div><button id="zoom" class="button secondary">Zoom in</button></div>
+          <div class="document-stage" id="preview-stage"><div id="preview-message" class="preview-message">Loading document…</div><div id="paper" class="paper" hidden><img id="preview-image" alt="Original invoice page"><div id="highlights" class="highlights" aria-hidden="true"></div></div></div>
+          <div class="preview-toolbar"><button id="prev-page" class="button secondary" aria-label="Previous page">←</button><span id="page-label">Page 1</span><button id="next-page" class="button secondary" aria-label="Next page">→</button></div>
+          <div id="evidence-caption" class="evidence-caption">Select a source link beside an extracted field to see its evidence on the document.</div>
+        </section>
+        <div id="detail" class="detail-column"><div class="panel empty">Loading invoice details…</div></div>
+      </div>
+    </section>
+    <section id="reference-view" hidden>
+      <div class="page-heading"><div><p class="kicker">PURCHASING RECORDS</p><h1>Purchase orders<span>.</span></h1><p>Compare what was ordered with what has actually been received.</p></div></div>
+      <div id="reference-content" class="reference-grid"></div>
+    </section>
+    <section id="metrics-view" hidden>
+      <div class="page-heading"><div><p class="kicker">PROCESSING PERFORMANCE</p><h1>Analytics<span>.</span></h1><p>Track invoice states and measured processing times in this workspace.</p></div></div>
+      <div class="overview metrics-overview"><article class="stat"><span>Processed documents</span><strong id="processed-count">—</strong></article><article class="stat"><span>Median processing</span><strong id="p50">—</strong><small>Typical observed latency</small></article><article class="stat"><span>95th percentile</span><strong id="p95">—</strong><small>Observed tail latency</small></article></div>
+      <section class="panel"><div class="panel-header"><h2>Pipeline states</h2></div><div id="metric-bars" class="bars"></div></section>
+    </section>
+    <footer>LedgerLens · Portfolio demonstration · Use fictional invoices · No payments are executed.</footer>
+  </main>
+  <dialog id="token-dialog"><form method="dialog"><h2>API access</h2><p>Enter your configured API token. It stays in this tab's memory.</p><label for="token">Bearer token</label><input id="token" type="password" autocomplete="off"><div class="action-row"><button value="cancel" class="button secondary">Cancel</button><button id="save-token" value="default" class="button primary">Connect</button></div></form></dialog>
 </body>
 </html>

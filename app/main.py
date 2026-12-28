@@ -6,12 +6,13 @@ import csv
 import io
 import secrets
 from fastapi import FastAPI, UploadFile, File, HTTPException, Header, Depends, Query
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from app.config import Settings
 from app.store import Store, Conflict, NotFound
 from app.ocr import detect_type, DocumentError
+from app.preview import render_preview
 from app.schema import ReviewRequest, PurchaseOrder, Receipt
 
 STATIC=Path(__file__).parent/"static"
@@ -62,6 +63,17 @@ def create_app(settings: Settings | None=None):
     @api.get("/api/documents/{docid}",dependencies=protected)
     def document(docid: str):
         return store.get(docid)
+    @api.get("/api/documents/{docid}/preview", dependencies=protected,
+             responses={200: {"content": {"image/png": {}}}})
+    def preview(docid: str, page: int = Query(1, ge=1, le=settings.max_pages)):
+        try:
+            image, count, overlay = render_preview(store.payload(docid), page, settings.max_pages)
+        except DocumentError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(image, media_type="image/png", headers={
+            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+            "X-Page-Count": str(count), "X-Evidence-Overlay": "1" if overlay else "0",
+        })
     @api.post("/api/documents/{docid}/review",dependencies=protected)
     def review(docid:str, req:ReviewRequest):
         return store.review(docid,req)

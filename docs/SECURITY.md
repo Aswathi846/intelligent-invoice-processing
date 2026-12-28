@@ -7,3 +7,7 @@
 - File type, size, page and OCR time bounds reduce risks but do not replace sandboxed document parsing, malware checks and resource isolation. Production would require ongoing dependency scanning and patching.
 - Human approval is an application state, not a bank transaction. No payments are executed. Anomaly model alerts are review signals, not evidence of wrongdoing. Blocking business findings cannot be bypassed by the normal approval endpoint.
 - Production would require individual authentication, authorisation by role, approvals separation, tamper-evident audit, encryption, monitoring, redundancy, data handling review and evaluated extraction across representative documents.
+
+### Original document preview
+
+The review studio serves bounded PNG rasters of individual source pages via the authenticated document preview endpoint. It does not embed uploaded PDFs or execute embedded document content. Preview responses use no-store caching and nosniff; as with other invoice endpoints, configure API authentication and restrict network access before sharing. Source highlight geometry is approximate and suppressed on rotated PDF pages. Use fictional documents for demonstrations.

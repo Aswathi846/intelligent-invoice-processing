@@ -11,7 +11,7 @@ import re
 import httpx
 from pydantic import ValidationError
 from app.schema import Invoice, Line
-from app.ocr import Page
+from app.ocr import Page, Word
 from app.config import Settings
 
 FIELDS = ("supplier", "invoice_number", "invoice_date", "po_number", "currency", "subtotal", "tax", "total")
@@ -57,14 +57,41 @@ def parse_date(s: str):
             pass
     return None
 
+def matching_quote_words(words: list[Word], quote: str) -> list[Word]:
+    """Find one contiguous, same-line quote, rather than repeated keywords.
+
+    Return no geometry if the quote cannot be located uniquely. Text evidence
+    remains available even when PDF word ordering or OCR geometry is ambiguous.
+    """
+    target = [norm(part) for part in quote.split() if norm(part)]
+    if not target:
+        return []
+    tokens = [(norm(word.text), word) for word in words if norm(word.text)]
+    matches = []
+    width = len(target)
+    for i in range(len(tokens) - width + 1):
+        if tokens[i][0] != target[0]:
+            continue
+        window = tokens[i:i + width]
+        if [text for text, _ in window] != target:
+            continue
+        found = [word for _, word in window]
+        # A quote extracted as one line must have a shared vertical band.
+        if max(w.box[1] for w in found) >= min(w.box[3] for w in found):
+            continue
+        matches.append(found)
+        if len(matches) > 1:
+            return []
+    return matches[0] if matches else []
+
+
 def make_evidence(page: Page, value, line: str) -> Evidence:
-    # Text-token matches are intentionally conservative; quote is retained even if box is unavailable.
-    terms = {norm(x) for x in line.split() if len(norm(x)) > 1}
-    words = [w for w in page.words if norm(w.text) in terms][:30]
+    words = matching_quote_words(page.words, line)
     confidences = [w.confidence for w in words if w.confidence is not None]
     return Evidence(str(value), page.number, line, page.source,
                     round(sum(confidences)/len(confidences), 3) if confidences else None,
                     [w.box for w in words])
+
 
 def cast(field, raw):
     if field in ("subtotal","tax","total"):
