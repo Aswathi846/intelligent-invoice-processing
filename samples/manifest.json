@@ -1,0 +1,214 @@
+[
+  {
+    "file": "01-valid.pdf",
+    "expected_state": "ready",
+    "ground_truth": {
+      "supplier": "Northstar Office Supplies",
+      "invoice_number": "INV-1001",
+      "invoice_date": "2026-12-15",
+      "po_number": "PO-1001",
+      "currency": "GBP",
+      "subtotal": "90.00",
+      "tax": "18.00",
+      "total": "108.00",
+      "lines": [
+        {
+          "sku": "PAPER-A4",
+          "description": "Copy paper",
+          "quantity": "10",
+          "unit_price": "4.50",
+          "line_total": "45.00"
+        },
+        {
+          "sku": "INK-BLK",
+          "description": "Black ink",
+          "quantity": "2",
+          "unit_price": "22.50",
+          "line_total": "45.00"
+        }
+      ]
+    }
+  },
+  {
+    "file": "02-scanned.png",
+    "expected_state": "ready",
+    "ground_truth": {
+      "supplier": "Northstar Office Supplies",
+      "invoice_number": "INV-1002",
+      "invoice_date": "2026-12-15",
+      "po_number": "PO-1001",
+      "currency": "GBP",
+      "subtotal": "40.50",
+      "tax": "8.10",
+      "total": "48.60",
+      "lines": [
+        {
+          "sku": "PAPER-A4",
+          "description": "Copy paper",
+          "quantity": "4",
+          "unit_price": "4.50",
+          "line_total": "18.00"
+        },
+        {
+          "sku": "INK-BLK",
+          "description": "Black ink",
+          "quantity": "1",
+          "unit_price": "22.50",
+          "line_total": "22.50"
+        }
+      ]
+    }
+  },
+  {
+    "file": "03-over-received.pdf",
+    "expected_state": "review",
+    "ground_truth": {
+      "supplier": "Harbour Tech Ltd",
+      "invoice_number": "INV-2001",
+      "invoice_date": "2026-12-15",
+      "po_number": "PO-1002",
+      "currency": "GBP",
+      "subtotal": "289.00",
+      "tax": "57.80",
+      "total": "346.80",
+      "lines": [
+        {
+          "sku": "USB-C",
+          "description": "USB cable",
+          "quantity": "28",
+          "unit_price": "8.00",
+          "line_total": "224.00"
+        },
+        {
+          "sku": "DOCK-01",
+          "description": "Dock station",
+          "quantity": "1",
+          "unit_price": "65.00",
+          "line_total": "65.00"
+        }
+      ]
+    }
+  },
+  {
+    "file": "04-total-error.pdf",
+    "expected_state": "review",
+    "ground_truth": {
+      "supplier": "Oakfield Services",
+      "invoice_number": "INV-3001",
+      "invoice_date": "2026-12-15",
+      "po_number": "PO-1003",
+      "currency": "GBP",
+      "subtotal": "150.00",
+      "tax": "30.00",
+      "total": "187.00",
+      "lines": [
+        {
+          "sku": "DESK-01",
+          "description": "Office desk",
+          "quantity": "1",
+          "unit_price": "150.00",
+          "line_total": "150.00"
+        }
+      ]
+    }
+  },
+  {
+    "file": "05-missing-po.pdf",
+    "expected_state": "review",
+    "ground_truth": {
+      "supplier": "Harbour Tech Ltd",
+      "invoice_number": "INV-2002",
+      "invoice_date": "2026-12-15",
+      "po_number": null,
+      "currency": "GBP",
+      "subtotal": "16.00",
+      "tax": "3.20",
+      "total": "19.20",
+      "lines": [
+        {
+          "sku": "USB-C",
+          "description": "USB cable",
+          "quantity": "2",
+          "unit_price": "8.00",
+          "line_total": "16.00"
+        }
+      ]
+    }
+  },
+  {
+    "file": "06-duplicate-number.pdf",
+    "expected_state": "review",
+    "ground_truth": {
+      "supplier": "Northstar Office Supplies",
+      "invoice_number": "INV-1001",
+      "invoice_date": "2026-12-15",
+      "po_number": "PO-1001",
+      "currency": "GBP",
+      "subtotal": "90.00",
+      "tax": "18.00",
+      "total": "108.00",
+      "lines": [
+        {
+          "sku": "PAPER-A4",
+          "description": "Copy paper",
+          "quantity": "10",
+          "unit_price": "4.50",
+          "line_total": "45.00"
+        },
+        {
+          "sku": "INK-BLK",
+          "description": "Black ink",
+          "quantity": "2",
+          "unit_price": "22.50",
+          "line_total": "45.00"
+        }
+      ]
+    }
+  },
+  {
+    "file": "07-scan-pdf.pdf",
+    "expected_state": "review",
+    "ground_truth": {
+      "supplier": "Oakfield Services",
+      "invoice_number": "INV-3002",
+      "invoice_date": "2026-12-15",
+      "po_number": "PO-1003",
+      "currency": "GBP",
+      "subtotal": "150.00",
+      "tax": "30.00",
+      "total": "180.00",
+      "lines": [
+        {
+          "sku": "DESK-01",
+          "description": "Office desk",
+          "quantity": "1",
+          "unit_price": "150.00",
+          "line_total": "150.00"
+        }
+      ]
+    }
+  },
+  {
+    "file": "08-outlier.pdf",
+    "expected_state": "review",
+    "ground_truth": {
+      "supplier": "Harbour Tech Ltd",
+      "invoice_number": "INV-2003",
+      "invoice_date": "2026-12-15",
+      "po_number": "PO-1002",
+      "currency": "GBP",
+      "subtotal": "90000.00",
+      "tax": "18000.00",
+      "total": "108000.00",
+      "lines": [
+        {
+          "sku": "USB-C",
+          "description": "USB cable",
+          "quantity": "100",
+          "unit_price": "900.00",
+          "line_total": "90000.00"
+        }
+      ]
+    }
+  }
+]
