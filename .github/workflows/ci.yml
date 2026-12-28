@@ -1,0 +1,33 @@
+name: Invoice regression checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install OCR and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng libgomp1
+          python -m pip install -r requirements.txt
+      - name: Compile source
+        run: python -m compileall -q app scripts tests
+      - name: Run integration and unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Evaluate synthetic regression set
+        run: python -m scripts.evaluate --gate --output benchmark-ci.json
+      - name: Store evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: invoice-benchmark
+          path: benchmark-ci.json
+          if-no-files-found: ignore
