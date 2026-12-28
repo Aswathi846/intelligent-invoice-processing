@@ -1,6 +1,6 @@
 # LedgerLens — Intelligent Invoice Processing
 
-<img width="1860" height="907" alt="image" src="https://github.com/user-attachments/assets/6c3848d2-8b6c-46db-8746-c4842d6f8c41" />
+<img width="1796" height="876" alt="LedgerLens Invoice Review Dashboard" src="https://github.com/user-attachments/assets/76ea682f-42b4-4ffe-b1bb-bd06a752e663" />
 
 An end-to-end accounts payable automation portfolio project: ingest an invoice, extract structured data with evidence, reconcile it against purchasing records, identify exceptions, route it for human review, and export approved records.
 
